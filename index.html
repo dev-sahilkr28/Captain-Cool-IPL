@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Captain Cool — IPL Tactical AI Engine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --gold: #F0C040;
+  --gold-dim: #C49A28;
+  --red: #E03030;
+  --blue: #2563EB;
+  --green: #16A34A;
+  --navy: #0D0F1A;
+  --navy2: #141624;
+  --navy3: #1C1F32;
+  --navy4: #242840;
+  --border: rgba(240,192,64,0.15);
+  --border2: rgba(255,255,255,0.07);
+  --text: #F0EDE8;
+  --muted: #8A8FA8;
+  --faint: #3A3E56;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--navy);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;overflow-x:hidden}
+
+/* ── NOISE TEXTURE ── */
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:.4}
+
+/* ── CRICKET PITCH GRID BG ── */
+.pitch-bg{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.pitch-bg::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 59px,rgba(240,192,64,.03) 60px),repeating-linear-gradient(90deg,transparent,transparent 59px,rgba(240,192,64,.03) 60px)}
+.pitch-bg::after{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:700px;height:700px;border-radius:50%;border:1px solid rgba(240,192,64,.04)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--navy)}
+::-webkit-scrollbar-thumb{background:var(--gold-dim);border-radius:2px}
+
+/* ── NAVBAR ── */
+nav{position:sticky;top:0;z-index:100;background:rgba(13,15,26,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:56px}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{width:32px;height:32px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.nav-logo-icon svg{width:18px;height:18px}
+.nav-brand{font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.1em;color:var(--gold)}
+.nav-links{display:flex;gap:1.5rem;align-items:center}
+.nav-links a{font-size:13px;color:var(--muted);text-decoration:none;transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.nav-badge{font-size:10px;font-family:'JetBrains Mono',monospace;background:rgba(240,192,64,.12);color:var(--gold);padding:3px 8px;border-radius:4px;border:1px solid rgba(240,192,64,.2)}
+
+/* ── HERO ── */
+.hero{position:relative;z-index:1;padding:5rem 2rem 4rem;text-align:center;overflow:hidden}
+.hero-eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.2);padding:6px 14px;border-radius:20px;margin-bottom:1.5rem;letter-spacing:.08em}
+.hero-eyebrow span{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+.hero h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(52px,10vw,96px);letter-spacing:.06em;line-height:.95;color:var(--text);margin-bottom:1rem}
+.hero h1 span{color:var(--gold);display:block}
+.hero-sub{font-size:clamp(15px,2vw,18px);color:var(--muted);max-width:520px;margin:0 auto 2.5rem;font-weight:300}
+.hero-sub em{color:var(--text);font-style:normal;font-weight:500}
+
+.hero-cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn-primary{background:var(--gold);color:var(--navy);font-family:'DM Sans',sans-serif;font-weight:500;font-size:14px;padding:12px 28px;border-radius:8px;border:none;cursor:pointer;letter-spacing:.03em;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn-primary:hover{background:#FFD666;transform:translateY(-1px)}
+.btn-secondary{background:transparent;color:var(--text);font-family:'DM Sans',sans-serif;font-weight:400;font-size:14px;padding:12px 28px;border-radius:8px;border:1px solid var(--border2);cursor:pointer;letter-spacing:.03em;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+.btn-secondary:hover{border-color:var(--border);background:rgba(255,255,255,.04)}
+
+.hero-stats{display:flex;gap:2rem;justify-content:center;margin-top:3rem;flex-wrap:wrap}
+.hstat{text-align:center}
+.hstat-num{font-family:'Bebas Neue',sans-serif;font-size:36px;color:var(--gold);letter-spacing:.05em}
+.hstat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+
+/* ── SECTION ── */
+section{position:relative;z-index:1;padding:4rem 2rem}
+.section-tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin-bottom:.75rem}
+.section-title{font-family:'Bebas Neue',sans-serif;font-size:clamp(32px,5vw,52px);letter-spacing:.05em;margin-bottom:1rem}
+.section-sub{font-size:15px;color:var(--muted);max-width:480px;font-weight:300}
+
+/* ── AGENTS SHOWCASE ── */
+.agents-section{background:var(--navy2);border-top:1px solid var(--border2);border-bottom:1px solid var(--border2)}
+.agents-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:var(--border2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin-top:2.5rem}
+.agent-card{background:var(--navy2);padding:1.75rem;transition:background .2s}
+.agent-card:hover{background:var(--navy3)}
+.agent-avatar{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Bebas Neue',sans-serif;font-size:20px;margin-bottom:1rem;letter-spacing:.05em}
+.av-ms{background:rgba(37,99,235,.15);color:#60A5FA;border:1px solid rgba(37,99,235,.25)}
+.av-gauti{background:rgba(224,48,48,.15);color:#F87171;border:1px solid rgba(224,48,48,.25)}
+.av-shastri{background:rgba(240,192,64,.12);color:var(--gold);border:1px solid rgba(240,192,64,.2)}
+.agent-name{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.06em;margin-bottom:.25rem}
+.agent-role{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.75rem;font-family:'JetBrains Mono',monospace}
+.agent-desc{font-size:13px;color:var(--muted);font-weight:300;line-height:1.6}
+.agent-trait{display:inline-block;font-size:10px;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px;margin-top:.75rem;border:1px solid}
+.trait-ms{color:#60A5FA;border-color:rgba(37,99,235,.3);background:rgba(37,99,235,.08)}
+.trait-gauti{color:#F87171;border-color:rgba(224,48,48,.3);background:rgba(224,48,48,.08)}
+.trait-shastri{color:var(--gold);border-color:rgba(240,192,64,.3);background:rgba(240,192,64,.08)}
+
+/* ── MAIN APP ── */
+.app-section{background:var(--navy)}
+.app-wrapper{max-width:900px;margin:0 auto}
+
+/* ── TAB BAR ── */
+.tab-bar{display:flex;gap:4px;background:var(--navy2);border:1px solid var(--border2);border-radius:10px;padding:4px;margin-bottom:1.5rem}
+.tab{flex:1;padding:9px 12px;font-size:13px;font-weight:500;border-radius:7px;border:none;background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px;font-family:'DM Sans',sans-serif}
+.tab svg{width:14px;height:14px;opacity:.6}
+.tab.active{background:var(--navy4);color:var(--text)}
+.tab.active svg{opacity:1}
+
+/* ── PANELS ── */
+.panel{display:none}.panel.active{display:block}
+
+/* ── FORM ── */
+.form-shell{background:var(--navy2);border:1px solid var(--border2);border-radius:12px;padding:1.5rem;margin-bottom:1rem}
+.form-shell h3{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px}
+.form-shell h3::after{content:'';flex:1;height:1px;background:var(--border2)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.full{grid-column:1/-1}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;font-family:'JetBrains Mono',monospace}
+.fg input,.fg select,.fg textarea{background:var(--navy3);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;padding:9px 12px;width:100%;transition:border .2s;outline:none}
+.fg input:focus,.fg select,.fg textarea:focus{border-color:rgba(240,192,64,.3)}
+.fg select option{background:var(--navy3)}
+.fg textarea{resize:vertical;min-height:64px}
+
+/* ── HINT BAR ── */
+.hint{display:flex;align-items:center;gap:8px;background:rgba(240,192,64,.05);border:1px solid rgba(240,192,64,.12);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:1rem}
+.hint svg{width:14px;height:14px;color:var(--gold);flex-shrink:0}
+
+/* ── BIG RUN BUTTON ── */
+.run-btn{width:100%;padding:14px;border-radius:10px;background:var(--gold);color:var(--navy);font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:.1em;border:none;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:.5rem}
+.run-btn:hover:not(:disabled){background:#FFD666;transform:translateY(-1px)}
+.run-btn:disabled{opacity:.5;cursor:not-allowed}
+.run-btn svg{width:20px;height:20px}
+
+/* ── SCENARIO CARDS ── */
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.sc-card{background:var(--navy2);border:1px solid var(--border2);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.sc-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gold);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.sc-card:hover::before,.sc-card.selected::before{transform:scaleX(1)}
+.sc-card.selected{border-color:rgba(240,192,64,.3);background:var(--navy3)}
+.sc-tag{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--gold);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.sc-title{font-size:14px;font-weight:500;color:var(--text);margin-bottom:3px}
+.sc-sub{font-size:12px;color:var(--muted)}
+.sc-venue{font-size:11px;color:var(--faint);margin-top:6px;font-family:'JetBrains Mono',monospace}
+
+/* ── OUTPUT ── */
+.output-stack{display:flex;flex-direction:column;gap:1rem;margin-top:1.5rem}
+
+/* ── METERS CARD ── */
+.meters-card{background:var(--navy2);border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+.card-hdr{display:flex;align-items:center;gap:10px;padding:12px 1.25rem;border-bottom:1px solid var(--border2)}
+.card-hdr-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-hdr-icon svg{width:14px;height:14px}
+.card-hdr h4{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.card-body{padding:1.25rem}
+.meters-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1rem}
+.meter-box{background:var(--navy3);border-radius:8px;padding:12px}
+.meter-lbl{font-size:11px;color:var(--muted);margin-bottom:8px;font-family:'JetBrains Mono',monospace}
+.meter-track{background:var(--navy4);border-radius:3px;height:4px;overflow:hidden;margin-bottom:6px}
+.meter-fill{height:4px;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1)}
+.meter-num{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:.05em}
+.badges-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:.75rem}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:4px 12px;border-radius:20px;font-family:'JetBrains Mono',monospace;border:1px solid}
+.pill-green{color:#4ADE80;border-color:rgba(74,222,128,.25);background:rgba(74,222,128,.08)}
+.pill-amber{color:#FCD34D;border-color:rgba(252,211,77,.25);background:rgba(252,211,77,.08)}
+.pill-red{color:#F87171;border-color:rgba(248,113,113,.25);background:rgba(248,113,113,.08)}
+.pill-gold{color:var(--gold);border-color:rgba(240,192,64,.25);background:rgba(240,192,64,.08)}
+.matchup-line{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.matchup-line strong{color:var(--text);font-weight:500}
+
+/* ── DEBATE CARD ── */
+.debate-card{background:var(--navy2);border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+.debate-turn{padding:1.25rem;border-bottom:1px solid var(--border2)}
+.debate-turn:last-child{border-bottom:none}
+.debate-agent{display:flex;align-items:center;gap:8px;margin-bottom:.6rem}
+.agent-pip{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.agent-pip-name{font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:500;text-transform:uppercase;letter-spacing:.08em}
+.debate-text{font-size:14px;color:var(--muted);line-height:1.7;padding-left:16px;border-left:2px solid var(--border2);font-weight:300}
+.debate-turn.ms-turn .debate-text{border-left-color:#2563EB;color:#B8CCF8}
+.debate-turn.gauti-turn .debate-text{border-left-color:#E03030;color:#FBB8B8}
+.debate-turn.ms2-turn .debate-text{border-left-color:rgba(37,99,235,.5);color:#8FAFF0}
+
+/* ── DECISION CARD ── */
+.decision-card{background:var(--navy2);border:1px solid rgba(240,192,64,.2);border-radius:12px;overflow:hidden;position:relative}
+.decision-card::before{content:'FINAL CALL';position:absolute;top:16px;right:16px;font-family:'Bebas Neue',sans-serif;font-size:11px;letter-spacing:.15em;color:rgba(240,192,64,.2)}
+.decision-inner{padding:1.5rem}
+.decision-label{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-bottom:.75rem}
+.decision-text{font-family:'Bebas Neue',sans-serif;font-size:clamp(20px,3vw,28px);letter-spacing:.04em;color:var(--gold);line-height:1.3}
+
+/* ── REASONING CARD ── */
+.reasoning-card{background:var(--navy2);border:1px solid var(--border2);border-radius:12px;overflow:hidden}
+.shastri-head{display:flex;align-items:center;gap:10px;padding:12px 1.25rem;border-bottom:1px solid var(--border2);background:rgba(240,192,64,.04)}
+.shastri-badge{font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:.08em;color:var(--gold)}
+.shastri-role{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace}
+.reasoning-text{padding:1.25rem;font-size:14px;color:var(--muted);line-height:1.8;font-weight:300;font-style:italic}
+.reasoning-text strong{color:var(--text);font-style:normal;font-weight:500}
+
+/* ── ACTION ROW ── */
+.action-row{display:flex;gap:8px;padding:1rem 1.25rem;border-top:1px solid var(--border2);align-items:center}
+.act-btn{display:flex;align-items:center;gap:6px;font-size:12px;font-family:'JetBrains Mono',monospace;padding:7px 14px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s}
+.act-btn:hover{border-color:var(--border);color:var(--text);background:var(--navy3)}
+.act-btn svg{width:13px;height:13px}
+
+/* ── HISTORY ── */
+.hist-empty{font-size:13px;color:var(--faint);padding:1.5rem 0;text-align:center;font-family:'JetBrains Mono',monospace}
+.hist-item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border2)}
+.hist-item:last-child{border-bottom:none}
+.hist-num{width:24px;height:24px;border-radius:50%;background:rgba(240,192,64,.1);border:1px solid rgba(240,192,64,.2);color:var(--gold);font-family:'Bebas Neue',sans-serif;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+.hist-meta{font-size:11px;color:var(--faint);font-family:'JetBrains Mono',monospace;margin-bottom:4px}
+.hist-dec{font-size:13px;color:var(--text);font-weight:400}
+.hist-conf{display:inline-block;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--gold);margin-top:4px}
+
+/* ── HOW IT WORKS ── */
+.how-section{background:var(--navy2);border-top:1px solid var(--border2);border-bottom:1px solid var(--border2)}
+.steps-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--border2);border:1px solid var(--border2);border-radius:12px;overflow:hidden;margin-top:2.5rem}
+.step-card{background:var(--navy2);padding:1.75rem;position:relative;overflow:hidden}
+.step-num{font-family:'Bebas Neue',sans-serif;font-size:64px;color:rgba(240,192,64,.06);position:absolute;top:-10px;right:12px;letter-spacing:.05em;line-height:1}
+.step-icon{width:36px;height:36px;border-radius:8px;background:rgba(240,192,64,.08);border:1px solid rgba(240,192,64,.15);display:flex;align-items:center;justify-content:center;margin-bottom:1rem}
+.step-icon svg{width:18px;height:18px;color:var(--gold)}
+.step-title{font-weight:500;font-size:15px;margin-bottom:.5rem}
+.step-desc{font-size:13px;color:var(--muted);font-weight:300;line-height:1.6}
+
+/* ── FOOTER ── */
+footer{position:relative;z-index:1;padding:2rem;border-top:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;flex-wrap:gap;gap:1rem}
+.footer-brand{font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.1em;color:var(--gold)}
+.footer-note{font-size:12px;color:var(--faint);font-family:'JetBrains Mono',monospace}
+
+/* ── LOADING ── */
+.loading-overlay{display:none;flex-direction:column;align-items:center;gap:16px;padding:3rem;text-align:center}
+.loading-overlay.active{display:flex}
+.spinner-ring{width:48px;height:48px;border:3px solid rgba(240,192,64,.15);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-msg{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--muted)}
+.loading-sub{font-size:12px;color:var(--faint)}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--navy3);border:1px solid rgba(74,222,128,.3);color:#4ADE80;font-size:13px;font-family:'JetBrains Mono',monospace;padding:10px 18px;border-radius:8px;z-index:999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+/* ── REVEAL ANIMATIONS ── */
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .6s ease,transform .6s ease}
+.reveal.visible{opacity:1;transform:none}
+.reveal-d1{transition-delay:.1s}
+.reveal-d2{transition-delay:.2s}
+.reveal-d3{transition-delay:.3s}
+
+/* ── RESPONSIVE ── */
+@media(max-width:640px){
+  .grid2,.grid3,.sc-grid{grid-template-columns:1fr}
+  .meters-row{grid-template-columns:1fr}
+  .hero h1{font-size:52px}
+  nav{padding:0 1rem}
+  .hero{padding:3rem 1rem 2rem}
+  section{padding:3rem 1rem}
+  footer{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<div class="pitch-bg"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#0D0F1A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+    </div>
+    <span class="nav-brand">Captain Cool</span>
+  </div>
+  <div class="nav-links">
+    <a href="#engine">Engine</a>
+    <a href="#how">How it works</a>
+    <span class="nav-badge">v3.0 · HACKATHON</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="hero-eyebrow">
+    <span></span>
+    LIVE IPL TACTICAL AI — MULTI-AGENT ENGINE
+  </div>
+  <h1>Captain<span>Cool</span></h1>
+  <p class="hero-sub">Three legendary cricket minds. One ruthless AI. <em>Real-time tactical decisions</em> powered by the sharpest analytical engine in the game.</p>
+  <div class="hero-cta">
+    <a href="#engine" class="btn-primary">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      Launch the engine
+    </a>
+    <a href="#how" class="btn-secondary">See how it works</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hstat"><div class="hstat-num">3</div><div class="hstat-label">AI Agents</div></div>
+    <div class="hstat"><div class="hstat-num">4</div><div class="hstat-label">Scenario presets</div></div>
+    <div class="hstat"><div class="hstat-num">∞</div><div class="hstat-label">Tactical debates</div></div>
+    <div class="hstat"><div class="hstat-num">0</div><div class="hstat-label">Coin tosses</div></div>
+  </div>
+</section>
+
+<!-- AGENTS SHOWCASE -->
+<section class="agents-section reveal" id="agents">
+  <div style="max-width:900px;margin:0 auto">
+    <div class="section-tag">The three minds</div>
+    <div class="section-title">Meet the agents</div>
+    <p class="section-sub">Each agent brings a radically different perspective — together they simulate the sharpest tactical debate in cricket.</p>
+    <div class="agents-grid">
+      <div class="agent-card">
+        <div class="agent-avatar av-ms">MS</div>
+        <div class="agent-name" style="color:#93C5FD">MS-Strategist</div>
+        <div class="agent-role">Lead captain · Proposer</div>
+        <div class="agent-desc">Cool, calculating, pragmatic. Formulates the opening tactical move based on matchups, ground dimensions, and game state. Never panics. Always three overs ahead.</div>
+        <div class="agent-trait trait-ms">ANALYTICAL · MEASURED</div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-avatar av-gauti">GG</div>
+        <div class="agent-name" style="color:#FCA5A5">Gauti-Advocate</div>
+        <div class="agent-role">Devil's advocate · Critic</div>
+        <div class="agent-desc">Fierce, blunt, unforgiving. Tears apart every plan — short boundaries, dew factor, psychological pressure, hidden risks. If there's a flaw, Gauti finds it.</div>
+        <div class="agent-trait trait-gauti">AGGRESSIVE · RELENTLESS</div>
+      </div>
+      <div class="agent-card">
+        <div class="agent-avatar av-shastri">RV</div>
+        <div class="agent-name" style="color:var(--gold)">Shastri-Voice</div>
+        <div class="agent-role">Master commentator · Verdict</div>
+        <div class="agent-desc">High-energy, theatrical, electric. Synthesises the entire debate and delivers the final verdict in pure, unforgettable cricket lingo. That's a STUNNER!</div>
+        <div class="agent-trait trait-shastri">THEATRICAL · ELECTRIC</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MAIN ENGINE -->
+<section class="app-section" id="engine">
+  <div class="app-wrapper reveal">
+    <div class="section-tag">Tactical engine</div>
+    <div class="section-title" style="margin-bottom:1.5rem">The war room</div>
+
+    <div class="tab-bar">
+      <button class="tab active" onclick="switchTab('custom')" id="tab-custom-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Custom match
+      </button>
+      <button class="tab" onclick="switchTab('scenarios')" id="tab-scenarios-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        Quick scenarios
+      </button>
+      <button class="tab" onclick="switchTab('history')" id="tab-history-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        Decision log
+      </button>
+    </div>
+
+    <!-- CUSTOM TAB -->
+    <div class="panel active" id="panel-custom">
+      <div class="hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        Pro tip: Include specific player names, run rates, and boundary counts for a sharper, more personalised debate.
+      </div>
+      <div class="form-shell">
+        <h3>Match situation</h3>
+        <div class="grid2">
+          <div class="fg"><label>Venue</label><input id="venue" placeholder="e.g. Wankhede Stadium, Mumbai"/></div>
+          <div class="fg"><label>Innings</label><select id="innings"><option>1st Innings</option><option selected>2nd Innings</option></select></div>
+          <div class="fg"><label>Current over</label><input id="over" placeholder="e.g. Over 16, Ball 1"/></div>
+          <div class="fg"><label>Score / Target</label><input id="score" placeholder="e.g. 134/3, Target 178"/></div>
+          <div class="fg full"><label>Batters at crease</label><input id="batters" placeholder="e.g. Rohit Sharma 42(28), Hardik Pandya 8(6)"/></div>
+        </div>
+      </div>
+      <div class="form-shell">
+        <h3>Bowling attack</h3>
+        <div class="fg full"><label>Bowling options (with overs used &amp; runs given)</label><textarea id="bowlers" placeholder="e.g. Bumrah 3ov/22r (1 over left), Chahal 2ov/28r (2 left), Natarajan 2ov/31r (2 left), Hardik 1ov/14r (3 left)"></textarea></div>
+      </div>
+      <div class="form-shell">
+        <h3>Ground &amp; context</h3>
+        <div class="grid2">
+          <div class="fg"><label>Pitch &amp; conditions</label><input id="conditions" placeholder="e.g. Flat deck, heavy dew"/></div>
+          <div class="fg"><label>Boundary dimensions</label><input id="dimensions" placeholder="e.g. Square 65m, Straight 72m"/></div>
+          <div class="fg full"><label>Impact player / extra context</label><textarea id="context" placeholder="e.g. Impact player available: Khaleel Ahmed. KL Rahul retired hurt. DK is the last recognized batter." style="min-height:52px"></textarea></div>
+        </div>
+      </div>
+      <button class="run-btn" id="runBtn" onclick="runAnalysis()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        DEPLOY CAPTAIN COOL
+      </button>
+    </div>
+
+    <!-- SCENARIOS TAB -->
+    <div class="panel" id="panel-scenarios">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:14px;font-family:'JetBrains Mono',monospace">Select a classic IPL crunch moment → analyse instantly</div>
+      <div class="sc-grid" id="scenarioGrid"></div>
+      <button class="run-btn" id="scRunBtn" style="display:none" onclick="runScenario()">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        ANALYSE THIS SCENARIO
+      </button>
+    </div>
+
+    <!-- HISTORY TAB -->
+    <div class="panel" id="panel-history">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:1rem;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.08em">Session decision log</div>
+      <div id="histList"><div class="hist-empty">// No decisions yet — run your first analysis</div></div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-overlay" id="loadingOverlay">
+      <div class="spinner-ring"></div>
+      <div class="loading-msg" id="loadingMsg">Agents entering the pit lane...</div>
+      <div class="loading-sub">MS-Strategist is calculating. Gauti is sharpening his critique.</div>
+    </div>
+
+    <!-- OUTPUT -->
+    <div id="outputStack" class="output-stack" style="display:none"></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-section reveal" id="how">
+  <div style="max-width:900px;margin:0 auto">
+    <div class="section-tag">The workflow</div>
+    <div class="section-title">How it works</div>
+    <p class="section-sub">A rigorous four-step internal debate — engineered for the most decisive tactical call.</p>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+        <div class="step-title">Feed the match state</div>
+        <div class="step-desc">Enter live match data — venue, over, score, batters, bowlers, pitch conditions. The more detail, the sharper the output.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+        <div class="step-title">MS-Strategist proposes</div>
+        <div class="step-desc">The lead captain analyses matchups, ground dimensions, and game state to formulate the opening tactical move.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <div class="step-title">Gauti tears it apart</div>
+        <div class="step-desc">The devil's advocate finds every flaw — dew, short boundaries, psychological pressure. No plan survives Gauti unchallenged.</div>
+      </div>
+      <div class="step-card">
+        <div class="step-num">04</div>
+        <div class="step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg></div>
+        <div class="step-title">Shastri delivers the verdict</div>
+        <div class="step-desc">The master commentator synthesises the entire debate — with tactical meters, confidence score, and pure cricket lingo. THAT. IS. A. STUNNER.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">Captain Cool</div>
+  <div class="footer-note">// Built for the IPL hackathon · Multi-agent tactical AI · v3.0</div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const SCENARIOS = [
+  {
+    tag:"Death over crisis", title:"Bumrah's final over",sub:"MI need 14 off last over, 1 wkt left",
+    venue:"Wankhede Stadium, Mumbai",innings:"2nd Innings",over:"Over 20, Ball 1",score:"153/9, Target 167",
+    batters:"Jasprit Bumrah 2(3), Akash Madhwal 0(0)",
+    bowlers:"Pat Cummins 4ov/38r (all used), Rashid Khan 4ov/22r (all used), Siraj 3ov/31r (1 over left)",
+    conditions:"Damp outfield, no dew. Pitch slowing up.",dimensions:"Fine leg 55m, Straight 74m",
+    context:"No impact player left. MI need 14 to win off last over. Last recognized batter out. Bumrah is on strike."
+  },
+  {
+    tag:"Spin trap setup",title:"Powerplay gamble",sub:"CSK set 190, SRH need 12 an over",
+    venue:"MA Chidambaram, Chennai",innings:"2nd Innings",over:"Over 7, Ball 1",score:"68/1, Target 190",
+    batters:"Travis Head 48(22), Abhishek Sharma 18(14)",
+    bowlers:"Mustafizur 2ov/24r, Shardul 2ov/19r, Jadeja 1ov/8r (3 left), Pathirana 0ov used (4 left)",
+    conditions:"Sticky surface, excellent grip for spinners. No dew.",dimensions:"Straight 64m, Square 70m",
+    context:"Impact player option: Noor Ahmad (specialist spinner) available. Jadeja bowling with sharp turn."
+  },
+  {
+    tag:"Middle-over squeeze",title:"RCB's last stand",sub:"5 down, need 62 off 5 overs",
+    venue:"M. Chinnaswamy Stadium, Bengaluru",innings:"2nd Innings",over:"Over 16, Ball 1",score:"113/5, Target 175",
+    batters:"Dinesh Karthik 9(7), Swapnil Singh 1(2)",
+    bowlers:"Kuldeep Yadav 3ov/22r (1 left), Avesh Khan 3ov/38r (1 left), Axar Patel 2ov/14r (2 left), Khaleel 3ov/29r (1 left)",
+    conditions:"Flat pitch. Dew factor kicking in hard. Outfield lightning quick.",dimensions:"Square 58m, Straight 70m",
+    context:"DK known to hit big sixes at Chinnaswamy. Chinnaswamy square boundaries extremely short."
+  },
+  {
+    tag:"Batting powerplay",title:"KKR opener blitz",sub:"Salt and Narine face new ball, need 203",
+    venue:"Eden Gardens, Kolkata",innings:"2nd Innings",over:"Over 1, Ball 1",score:"0/0, Target 203",
+    batters:"Phil Salt 0(0) — 180+ SR in powerplay, Sunil Narine 0(0) — known aggressive starter",
+    bowlers:"Kagiso Rabada 0ov (4 available), Arshdeep Singh 0ov (4 available), Rishi Dhawan 0ov (4 available), Livingstone 0ov (4 available)",
+    conditions:"Hard new ball. Dewy night. Lightning-fast outfield.",dimensions:"Mid-wicket 58m, Straight 75m",
+    context:"Salt has highest powerplay SR in IPL 2024. Narine opens with absolute carnage. KKR chasing big."
+  }
+];
+
+let selectedScenario=null;
+let matchHistory=[];
+const loadingMessages=["Agents entering the pit lane...","MS-Strategist is calculating matchups...","Gauti is sharpening his critique...","Shastri is warming up the mic...","Finalising the tactical verdict..."];
+let loadingInterval;
+
+function switchTab(t){
+  ['custom','scenarios','history'].forEach(n=>{
+    document.getElementById('tab-'+n+'-btn').classList.toggle('active',n===t);
+    document.getElementById('panel-'+n).classList.toggle('active',n===t);
+  });
+  document.getElementById('outputStack').style.display='none';
+  document.getElementById('loadingOverlay').classList.remove('active');
+}
+
+function buildScenarios(){
+  const grid=document.getElementById('scenarioGrid');
+  grid.innerHTML=SCENARIOS.map((s,i)=>`
+    <div class="sc-card" id="sc${i}" onclick="selectScenario(${i})">
+      <div class="sc-tag">${s.tag}</div>
+      <div class="sc-title">${s.title}</div>
+      <div class="sc-sub">${s.sub}</div>
+      <div class="sc-venue">${s.venue}</div>
+    </div>`).join('');
+}
+
+function selectScenario(i){
+  selectedScenario=i;
+  document.querySelectorAll('.sc-card').forEach((el,j)=>el.classList.toggle('selected',j===i));
+  document.getElementById('scRunBtn').style.display='flex';
+}
+
+function runScenario(){
+  if(selectedScenario===null)return;
+  const s=SCENARIOS[selectedScenario];
+  document.getElementById('venue').value=s.venue;
+  document.getElementById('innings').value=s.innings;
+  document.getElementById('over').value=s.over;
+  document.getElementById('score').value=s.score;
+  document.getElementById('batters').value=s.batters;
+  document.getElementById('bowlers').value=s.bowlers;
+  document.getElementById('conditions').value=s.conditions;
+  document.getElementById('dimensions').value=s.dimensions||'';
+  document.getElementById('context').value=s.context;
+  switchTab('custom');
+  setTimeout(()=>runAnalysis(),100);
+}
+
+async function runAnalysis(){
+  const venue=document.getElementById('venue').value.trim();
+  const innings=document.getElementById('innings').value;
+  const over=document.getElementById('over').value.trim();
+  const score=document.getElementById('score').value.trim();
+  const batters=document.getElementById('batters').value.trim();
+  const bowlers=document.getElementById('bowlers').value.trim();
+  const conditions=document.getElementById('conditions').value.trim();
+  const dimensions=document.getElementById('dimensions').value.trim();
+  const ctx=document.getElementById('context').value.trim();
+
+  if(!venue||!over||!score||!batters||!bowlers){
+    showToast('Fill in Venue, Over, Score, Batters & Bowling options first.','err');return;
+  }
+
+  const btn=document.getElementById('runBtn');
+  btn.disabled=true;
+  btn.innerHTML='<div class="spinner-ring" style="width:18px;height:18px;border-width:2px"></div> ANALYSING...';
+
+  const outEl=document.getElementById('outputStack');
+  outEl.style.display='none';
+  const lo=document.getElementById('loadingOverlay');
+  lo.classList.add('active');
+
+  let msgIdx=0;
+  loadingInterval=setInterval(()=>{
+    msgIdx=(msgIdx+1)%loadingMessages.length;
+    document.getElementById('loadingMsg').textContent=loadingMessages[msgIdx];
+  },1800);
+
+  const matchState=`Venue: ${venue}
+Innings: ${innings}
+Current Over: ${over}
+Score/Target: ${score}
+Batters at Crease: ${batters}
+Bowling Options: ${bowlers}
+Pitch & Conditions: ${conditions||'Standard'}
+Boundary Dimensions: ${dimensions||'Standard IPL dimensions'}
+Extra Context: ${ctx||'None'}`;
+
+  const systemPrompt=`You are Captain Cool — an elite IPL tactical AI engine housing three distinct agents:
+
+1. MS-Strategist: Cool, calculating, Dhoni-like. Proposes the next tactical move based on matchups, ground dimensions, game state.
+2. Gauti-Advocate: Fierce, blunt, Gambhir-like. Brutally critiques the plan — dew, short boundaries, psychology, hidden risks.  
+3. MS-Strategist (response): Defends the original or pivots to a refined, compromised strategy incorporating Gauti's valid points.
+4. Shastri-Voice: Theatrical, electric. Synthesises and delivers the final verdict in pure cricket lingo — heavy ball, corridor of uncertainty, hunting in pairs, taking the pace off, dragging it short, corridor of uncertainty, etc.
+
+Be SPECIFIC — mention exact players, specific field placements (e.g. "deep backward square at 65 degrees"), exact bowling lengths, identified batter weaknesses. Make it feel like a genuine cricket war room.
+
+Also compute:
+- confidenceScore (integer 0-100): how confident the engine is in the final decision
+- riskLevel: exactly "Low", "Medium", or "High"  
+- keyMatchup: one punchy line — the specific batter vs bowler matchup driving this decision
+- Three tactical meters, each with label (short, under 4 words), score (integer 0-100), color (exactly one of: "#2563EB", "#E03030", "#16A34A")
+- A one-sentence shastri_quote that sounds like iconic Ravi Shastri commentary
+
+Return ONLY valid JSON, no markdown fences, no preamble, no explanation:
+{
+  "debate": [
+    {"agent":"MS-Strategist","text":"..."},
+    {"agent":"Gauti-Advocate","text":"..."},
+    {"agent":"MS-Strategist","text":"..."}
+  ],
+  "decision": "...",
+  "reasoning": "...",
+  "shastri_quote": "...",
+  "confidenceScore": 82,
+  "riskLevel": "Medium",
+  "keyMatchup": "...",
+  "meters": [
+    {"label":"Bowling pressure","score":75,"color":"#2563EB"},
+    {"label":"Batting threat","score":60,"color":"#E03030"},
+    {"label":"Field balance","score":85,"color":"#16A34A"}
+  ]
+}`;
+
+  try{
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1400,
+        system:systemPrompt,
+        messages:[{role:"user",content:`Analyse this live IPL match state and run the Captain Cool simulation:\n\n${matchState}`}]
+      })
+    });
+    const data=await res.json();
+    const raw=data.content.map(i=>i.text||"").join("\n");
+    const clean=raw.replace(/```json|```/g,"").trim();
+    const parsed=JSON.parse(clean);
+    clearInterval(loadingInterval);
+    lo.classList.remove('active');
+    renderOutput(parsed,{venue,innings,over,score});
+  }catch(e){
+    clearInterval(loadingInterval);
+    lo.classList.remove('active');
+    outEl.style.display='flex';
+    outEl.innerHTML=`<div class="meters-card"><div class="card-body" style="color:#F87171;font-family:'JetBrains Mono',monospace;font-size:13px">// Analysis failed. Check your inputs and try again.<br><br>${e.message||''}</div></div>`;
+    showToast('Analysis failed — check inputs','err');
+  }
+
+  btn.disabled=false;
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg> RUN AGAIN';
+}
+
+function renderOutput(d,meta){
+  const outEl=document.getElementById('outputStack');
+  outEl.style.display='flex';
+  outEl.scrollIntoView({behavior:'smooth',block:'start'});
+
+  const confClass=d.confidenceScore>=75?'pill-green':d.confidenceScore>=50?'pill-amber':'pill-red';
+  const riskClass=d.riskLevel==='Low'?'pill-green':d.riskLevel==='Medium'?'pill-amber':'pill-red';
+
+  const metersHTML=(d.meters||[]).map(m=>`
+    <div class="meter-box">
+      <div class="meter-lbl">${m.label}</div>
+      <div class="meter-track"><div class="meter-fill" style="width:0%;background:${m.color}" data-target="${m.score}"></div></div>
+      <div class="meter-num" style="color:${m.color}">${m.score}</div>
+    </div>`).join('');
+
+  const debateHTML=d.debate.map((t,i)=>{
+    const cls=i===0?'ms-turn':i===1?'gauti-turn':'ms2-turn';
+    const pipColor=i===0?'#2563EB':i===1?'#E03030':'rgba(37,99,235,.6)';
+    return `<div class="debate-turn ${cls}">
+      <div class="debate-agent">
+        <div class="agent-pip" style="background:${pipColor}"></div>
+        <span class="agent-pip-name" style="color:${pipColor}">${t.agent}</span>
+      </div>
+      <div class="debate-text">${t.text}</div>
+    </div>`;
+  }).join('');
+
+  outEl.innerHTML=`
+    <div class="meters-card">
+      <div class="card-hdr">
+        <div class="card-hdr-icon" style="background:rgba(240,192,64,.1)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
+        <h4>Tactical meters</h4>
+      </div>
+      <div class="card-body">
+        <div class="meters-row">${metersHTML}</div>
+        <div class="badges-row">
+          <span class="pill ${confClass}"><svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>${d.confidenceScore}% confidence</span>
+          <span class="pill ${riskClass}">${d.riskLevel} risk</span>
+        </div>
+        ${d.keyMatchup?`<div class="matchup-line"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M7 16V4m0 0L3 8m4-4l4 4"/><path d="M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>Key matchup: <strong>${d.keyMatchup}</strong></div>`:''}
+      </div>
+    </div>
+
+    <div class="debate-card">
+      <div class="card-hdr">
+        <div class="card-hdr-icon" style="background:rgba(255,255,255,.05)"><svg viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+        <h4>The internal pit lane debate</h4>
+      </div>
+      ${debateHTML}
+    </div>
+
+    <div class="decision-card">
+      <div class="decision-inner">
+        <div class="decision-label">Master tactical decision</div>
+        <div class="decision-text">${d.decision}</div>
+      </div>
+    </div>
+
+    <div class="reasoning-card">
+      <div class="shastri-head">
+        <div class="agent-avatar av-shastri" style="width:36px;height:36px;border-radius:8px;font-size:14px;margin:0">RV</div>
+        <div>
+          <div class="shastri-badge">Shastri-Voice</div>
+          <div class="shastri-role">Master commentator · Final verdict</div>
+        </div>
+      </div>
+      ${d.shastri_quote?`<div style="padding:1rem 1.25rem 0;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:.04em;color:var(--gold);border-bottom:1px solid var(--border2);padding-bottom:1rem">"${d.shastri_quote}"</div>`:''}
+      <div class="reasoning-text">${d.reasoning}</div>
+      <div class="action-row">
+        <button class="act-btn" onclick="copyToClipboard(\`${d.decision.replace(/`/g,"'").replace(/\n/g,' ')}\`)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy decision
+        </button>
+        <button class="act-btn" onclick="runAnalysis()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4.02"/></svg>
+          Re-run
+        </button>
+      </div>
+    </div>`;
+
+  matchHistory.unshift({...meta, decision:d.decision.slice(0,90)+'...', conf:d.confidenceScore, risk:d.riskLevel});
+  if(matchHistory.length>8)matchHistory.pop();
+  renderHistory();
+
+  setTimeout(()=>{
+    document.querySelectorAll('.meter-fill').forEach(el=>{
+      el.style.width=el.dataset.target+'%';
+    });
+  },200);
+}
+
+function renderHistory(){
+  const el=document.getElementById('histList');
+  if(!matchHistory.length){el.innerHTML='<div class="hist-empty">// No decisions yet — run your first analysis</div>';return;}
+  el.innerHTML=matchHistory.map((h,i)=>`
+    <div class="hist-item">
+      <div class="hist-num">${i+1}</div>
+      <div>
+        <div class="hist-meta">${h.venue} · ${h.over} · ${h.score}</div>
+        <div class="hist-dec">${h.decision}</div>
+        <span class="hist-conf">${h.conf}% confidence · ${h.risk} risk</span>
+      </div>
+    </div>`).join('');
+}
+
+function copyToClipboard(txt){
+  navigator.clipboard.writeText(txt).then(()=>showToast('Decision copied to clipboard'));
+}
+
+function showToast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.style.borderColor=type==='err'?'rgba(248,113,113,.3)':'rgba(74,222,128,.3)';
+  t.style.color=type==='err'?'#F87171':'#4ADE80';
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+const observer=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+buildScenarios();
+renderHistory();
+</script>
+</body>
+</html>
